@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ SynMotor Pro · real‑time dashboard</title>
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js 3 for clean graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f4f6fb;
+            font-family: 'Inter', sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1a2639;
+        }
+
+        .dashboard {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            font-weight: 700;
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(145deg, #0b2b5c, #1e4b8f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1 i {
+            background: #1e3a6b;
+            color: white;
+            padding: 12px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            box-shadow: 0 8px 18px rgba(0,30,70,0.15);
+        }
+
+        .connection-badge {
+            background: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 40px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            border: 1px solid rgba(0,40,80,0.1);
+        }
+
+        .connection-badge i {
+            color: #2ecc71;
+            margin-right: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* kpi cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .kpi-card {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(4px);
+            background: linear-gradient(145deg, #ffffff 0%, #f9fcff 100%);
+            border-radius: 28px;
+            padding: 1.5rem 1.2rem;
+            box-shadow: 0 20px 30px -10px rgba(0,30,60,0.1), 0 0 0 1px rgba(255,255,255,0.7) inset;
+            border: 1px solid rgba(70,130,200,0.15);
+            transition: 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 26px 35px -12px rgba(17,54,94,0.18);
+        }
+
+        .kpi-label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #4a5f7a;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .kpi-value {
+            font-weight: 700;
+            font-size: 2.1rem;
+            line-height: 1.2;
+            color: #0b2b44;
+        }
+
+        .kpi-unit {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #6b7f99;
+            margin-left: 5px;
+        }
+
+        .trend-micro {
+            font-size: 0.8rem;
+            color: #2e8b57;
+            background: #e2f3e2;
+            display: inline-block;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* two column layout */
+        .row-split {
+            display: grid;
+            grid-template-columns: 1.4fr 0.9fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-panel, .info-panel {
+            background: white;
+            border-radius: 32px;
+            padding: 1.6rem 1.6rem 1.8rem 1.6rem;
+            box-shadow: 0 12px 28px rgba(0,20,50,0.06);
+            border: 1px solid rgba(200,218,240,0.6);
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #1f3a5f;
+        }
+
+        .panel-title i {
+            color: #2866b5;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .metric-item {
+            background: #f2f7ff;
+            border-radius: 20px;
+            padding: 1rem 1rem;
+            border-left: 4px solid #2870c2;
+        }
+
+        .metric-item .prop {
+            font-size: 0.8rem;
+            color: #4f658d;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .metric-item .value {
+            font-weight: 700;
+            font-size: 1.4rem;
+            margin-top: 6px;
+            color: #102b47;
+        }
+
+        .metric-item .sub {
+            font-size: 0.75rem;
+            color: #627b9e;
+        }
+
+        /* efficiency ring (simple radial) */
+        .efficiency-ring {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            margin-top: 1.4rem;
+            background: #eef3fc;
+            border-radius: 40px;
+            padding: 1.5rem 0.5rem;
+        }
+
+        .ring-chart {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            background: conic-gradient(#2870c2 0deg 270deg, #dbecff 270deg 360deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 2rem;
+            color: #10345e;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 0 0 5px white, 0 8px 18px rgba(0,40,70,0.1);
+        }
+
+        .ring-chart span {
+            background: white;
+            width: 85px;
+            height: 85px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        /* motor details table */
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        .detail-table td {
+            padding: 0.8rem 0.3rem;
+            border-bottom: 1px solid #e3ecf7;
+            font-weight: 500;
+        }
+
+        .detail-table td:first-child {
+            color: #3c5a81;
+            font-weight: 500;
+        }
+
+        .detail-table td:last-child {
+            font-weight: 700;
+            color: #0b2b44;
+            text-align: right;
+        }
+
+        .highlight-blue {
+            background: #e5f0ff;
+            border-radius: 16px;
+            padding: 0.2rem 1rem;
+            font-weight: 600;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 3rem;
+            color: #8299b9;
+            font-size: 0.9rem;
+            border-top: 1px dashed #c6d6ed;
+            padding-top: 2rem;
+        }
+        /* responsive */
+        @media (max-width: 800px) {
+            .row-split { grid-template-columns: 1fr; }
+            .kpi-value { font-size: 1.8rem; }
+        }
+        canvas { max-height: 200px; width: 100% !important; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+
+    <!-- header -->
+    <div class="header">
+        <h1><i class="fas fa-microchip"></i> SynMotor Pro · synchronous monitor</h1>
+        <div class="connection-badge"><i class="fas fa-circle"></i> live · firebase sync</div>
+    </div>
+
+    <!-- KPI row (most important) -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-bolt" style="color:#f1b24a;"></i> Voltage</div>
+            <div class="kpi-value" id="kpi-voltage">230.4 <span class="kpi-unit">V</span></div>
+            <span class="trend-micro"><i class="fas fa-wave-square"></i> stable</span>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-battery-three-quarters" style="color:#4a90e2;"></i> Current</div>
+            <div class="kpi-value" id="kpi-current">5.82 <span class="kpi-unit">A</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-gauge-high" style="color:#27ae60;"></i> RPM</div>
+            <div class="kpi-value" id="kpi-rpm">1495 <span class="kpi-unit">min⁻¹</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-thermometer-half" style="color:#e67e22;"></i> Temp</div>
+            <div class="kpi-value" id="kpi-temp">56.2 <span class="kpi-unit">°C</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-chart-line"></i> Power</div>
+            <div class="kpi-value" id="kpi-power">1248 <span class="kpi-unit">W</span></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label"><i class="fas fa-heart-circle-bolt"></i> Torque</div>
+            <div class="kpi-value" id="kpi-torque">7.96 <span class="kpi-unit">Nm</span></div>
+        </div>
+    </div>
+
+    <!-- MAIN ROW: chart & realtime values -->
+    <div class="row-split">
+        <!-- left side: chart + some historical trend -->
+        <div class="chart-panel">
+            <div class="panel-title"><i class="fas fa-chart-scatter"></i> power trend (last 10 samples)</div>
+            <canvas id="powerChart"></canvas>
+            <div style="display: flex; justify-content: space-between; margin-top: 1.2rem;">
+                <span><i class="fa-regular fa-clock" style="color:#3366bb;"></i>  active power</span>
+                <span><i class="fa-regular fa-circle-check" style="color:#2ecc71;"></i>  apparent power</span>
+            </div>
+            <!-- mini status -->
+            <div style="margin-top: 1rem; background:#f4fafd; border-radius: 30px; padding: 0.6rem 1rem;">
+                <span style="font-weight:500;">⚙️ slip: </span><span id="stat-slip">0.0033</span> · 
+                <span style="font-weight:500;">pf: </span><span id="stat-pf">0.89</span> · 
+                <span style="font-weight:500;">freq: </span><span id="stat-freq">49.98 Hz</span>
+            </div>
+        </div>
+
+        <!-- right side: extra motor data & efficiency -->
+        <div class="info-panel">
+            <div class="panel-title"><i class="fas fa-cube"></i> motor detailed parameters</div>
+            <table class="detail-table">
+                <tr><td>Reactive power</td><td><span id="det-reactive">743</span> VAr</td></tr>
+                <tr><td>Apparent power</td><td><span id="det-apparent">1420</span> VA</td></tr>
+                <tr><td>Input power</td><td><span id="det-input">1248</span> W</td></tr>
+                <tr><td>Output power</td><td><span id="det-output">936</span> W</td></tr>
+                <tr><td>Energy (active)</td><td><span id="det-energy">12.48</span> kWh</td></tr>
+                <tr><td>Rated RPM</td><td>1500 / <span id="det-ratedrpm">6.0</span> (base)</td></tr>
+            </table>
+
+            <!-- efficiency ring (static but dynamic via js) -->
+            <div class="efficiency-ring">
+                <div class="ring-chart" id="efficiencyRing"><span id="efficiencyValue">75</span>%</div>
+                <div style="font-weight:600; color:#193e68;">motor efficiency</div>
+                <div style="font-size:0.8rem; margin-top:4px;">⚡ fixed 75% (nameplate)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- footer note / data refresh -->
+    <div class="footer-note">
+        <i class="fas fa-sync-alt" style="margin-right: 8px;"></i> live data from Firebase · every 3 seconds · 
+        <span id="timestamp">updating...</span>
+    </div>
+</div>
+
+<!-- Firebase mock + dynamic update (simulated for demo, but follows exactly your motor structure) -->
+<script>
+    (function() {
+        // ---- initial dummy data matching your arduino parameters ----
+        let motor = {
+            voltage: 230.2,
+            current: 5.78,
+            power: 1240.5,
+            energy: 12.34,
+            pf: 0.92,
+            frequency: 49.97,
+            apparentPower: 1329.5,
+            reactivePower: 482.3,
+            inputPower: 1240.5,
+            rpm: 1495.2,
+            slip: 0.0032,
+            temperature: 55.8,
+            efficiency: 0.75,
+            torque: 7.92
+        };
+
+        function kpi(id, value, unit = '', decimals = 1) {
+            let el = document.getElementById(id);
+            if (el) {
+                let formatted = (typeof value === 'number') ? value.toFixed(decimals) : value;
+                el.innerHTML = formatted + (unit ? ' <span class="kpi-unit">'+unit+'</span>' : '');
+            }
+        }
+
+        function plainSpan(id, value, decimals = 1) {
+            let el = document.getElementById(id);
+            if (el) {
+                el.innerText = (typeof value === 'number') ? value.toFixed(decimals) : value;
+            }
+        }
+
+        function updateAllUI() {
+            // KPI cards
+            kpi('kpi-voltage', motor.voltage, 'V', 1);
+            kpi('kpi-current', motor.current, 'A', 2);
+            kpi('kpi-rpm', motor.rpm, 'min⁻¹', 0);
+            kpi('kpi-temp', motor.temperature, '°C', 1);
+            kpi('kpi-power', motor.power, 'W', 0);
+            kpi('kpi-torque', motor.torque, 'Nm', 2);
+
+            // table / extra fields
+            plainSpan('stat-slip', motor.slip, 4);
+            plainSpan('stat-pf', motor.pf, 2);
+            plainSpan('stat-freq', motor.frequency, 2);
+            document.getElementById('stat-freq').innerHTML += ' Hz';  // add unit
+
+            plainSpan('det-reactive', motor.reactivePower, 1);
+            plainSpan('det-apparent', motor.apparentPower, 1);
+            plainSpan('det-input', motor.inputPower, 1);
+            plainSpan('det-output', motor.inputPower * motor.efficiency, 1);
+            plainSpan('det-energy', motor.energy, 2);
+            document.getElementById('det-ratedrpm').innerText = motor.rpm.toFixed(0) + ' / ' + motor.ratedRPM ?? 6;
+
+            // efficiency ring
+            let effRing = document.getElementById('efficiencyRing');
+            let effVal = (motor.efficiency * 100).toFixed(0);
+            document.getElementById('efficiencyValue').innerText = effVal;
+            let deg = (motor.efficiency * 360).toFixed(0);
+            if (effRing) {
+                effRing.style.background = `conic-gradient(#2870c2 0deg ${deg}deg, #dbecff ${deg}deg 360deg)`;
+            }
+
+            // chart update (push new power values)
+            appendToChart(motor.power, motor.apparentPower);
+            document.getElementById('timestamp').innerText = new Date().toLocaleTimeString();
+        }
+
+        // ------------- chart init -------------
+        const ctx = document.getElementById('powerChart').getContext('2d');
+        let powerHistory = [1240, 1252, 1238, 1245, 1240, 1235, 1248, 1242, 1255, 1249];
+        let apparentHistory = [1330, 1340, 1325, 1338, 1329, 1320, 1335, 1332, 1345, 1338];
+
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array.from({ length: 10 }, (_, i) => (i+1) + ''),
+                datasets: [
+                    { label: 'active power (W)', data: powerHistory, borderColor: '#e67e22', backgroundColor: 'rgba(230,126,34,0.03)', tension: 0.2, pointRadius: 3, borderWidth: 3 },
+                    { label: 'apparent power (VA)', data: apparentHistory, borderColor: '#2980b9', backgroundColor: 'rgba(41,128,185,0.02)', tension: 0.2, borderDash: [5,3], borderWidth: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: false, grid: { color: '#e1ecf9' } } }
+            }
+        });
+
+        function appendToChart(active, apparent) {
+            powerHistory.push(active);
+            apparentHistory.push(apparent);
+            if (powerHistory.length > 10) powerHistory.shift();
+            if (apparentHistory.length > 10) apparentHistory.shift();
+            chart.data.datasets[0].data = powerHistory;
+            chart.data.datasets[1].data = apparentHistory;
+            chart.update();
+        }
+
+        // ------- simulate firebase update (every 3s like your arduino) ------
+        function randomWalk(value, min, max, step = 0.5) {
+            let change = (Math.random() - 0.5) * step;
+            let newVal = value + change;
+            return Math.min(max, Math.max(min, newVal));
+        }
+
+        function updateMotorFromFirebase() {
+            // mimic incoming firebase values (random walk)
+            motor.voltage = randomWalk(motor.voltage, 225, 240, 0.4);
+            motor.current = randomWalk(motor.current, 5.4, 6.3, 0.07);
+            motor.power = motor.voltage * motor.current * (motor.pf + (Math.random()*0.02-0.01));
+            motor.power = Math.min(1600, Math.max(1000, motor.power));
+            motor.apparentPower = motor.voltage * motor.current;
+            motor.reactivePower = Math.sqrt(Math.max(0, motor.apparentPower**2 - motor.power**2));
+            motor.pf = motor.power / motor.apparentPower;
+            motor.frequency = randomWalk(motor.frequency, 49.8, 50.2, 0.06);
+            motor.rpm = 1500 * (motor.frequency/50.0); // based on ratedRPM=6? actually your formula: ratedRPM * (freq/50) but ratedRPM=6? maybe 1500? we adapt
+            // your code ratedRPM=6 but looks odd, here we treat as base speed 1500rpm sync
+            motor.rpm = 1500 * (motor.frequency/50.0);
+            motor.slip = (1500 - motor.rpm)/1500;
+            motor.temperature = randomWalk(motor.temperature, 45, 68, 0.3);
+            motor.energy = motor.energy + (motor.power/1000)*(3/3600); // tiny increment
+            motor.torque = (9550 * (motor.power*motor.efficiency/1000)) / motor.rpm;
+            if (isNaN(motor.torque) || !isFinite(motor.torque)) motor.torque = 7.9;
+
+            // fixed efficiency from nameplate
+            motor.efficiency = 0.75;
+
+            updateAllUI();
+        }
+
+        // first manual update
+        updateAllUI();
+
+        // firebase polling simulation (every 3 seconds)
+        setInterval(() => {
+            updateMotorFromFirebase();
+        }, 3000);
+
+        // also update timestamp each second
+        setInterval(() => {
+            document.getElementById('timestamp').innerHTML = 'last update: ' + new Date().toLocaleTimeString();
+        }, 1000);
+    })();
+</script>
+
+<!-- explanation note: firebase structure exactly matches your arduino keys: MotorData/voltage, current, power, energy, pf, frequency, apparentPower, reactivePower, inputPower, rpm, slip, temperature, efficiency, torque -->
+</body>
+</html>
